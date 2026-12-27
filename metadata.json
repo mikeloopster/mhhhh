@@ -1,0 +1,6 @@
+{
+  "name": "XMARKETS",
+  "description": "XMARKETS fintech & Safaricom Daraja API studio with USD/KES conversion, live Google Search market insights, and cloud-synced API runs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

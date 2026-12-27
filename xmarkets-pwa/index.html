@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F6F7F9" />
+  <meta name="description" content="XMARKETS / Atherax Pay Progressive Web App for Chromebooks, desktop, and mobile browsers." />
+  <title>XMARKETS · Atherax Pay PWA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <img src="./icon-192.png" alt="XMARKETS logo" />
+        <div>
+          <div class="brand-title">XMARKETS</div>
+          <div class="brand-sub">Atherax Pay · PWA</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn" data-tab="pay" aria-current="page" type="button">💳 Pay</button>
+        <button class="nav-btn" data-tab="split" type="button">🧾 Split &amp; Bills</button>
+        <button class="nav-btn" data-tab="settings" type="button">⚙️ Settings</button>
+        <button class="nav-btn" data-tab="help" type="button">💬 Help</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="badge badge-emerald" id="sidebar-security-badge">🛡️ Live integrity check</span>
+        <span class="badge badge-subtle" id="sidebar-mode-badge">TEST MODE</span>
+        <button class="btn btn-primary" id="install-pwa-btn" type="button" hidden>⬇️ Install App</button>
+        <div class="small">x-markets.co.ke · Molo, Kenya</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="page-title">Pay &amp; Transfer</h1>
+          <p class="page-sub" id="page-sub">Two-step M-Pesa fee-on-top &amp; USD → KES calculator</p>
+        </div>
+        <div class="btn-row">
+          <span class="badge badge-emerald" id="header-backend-badge">Backend: Checking…</span>
+          <button class="btn btn-outline btn-sm" id="install-pwa-top-btn" type="button" hidden>⬇️ Install</button>
+        </div>
+      </header>
+
+      <!-- PAY PANEL -->
+      <section class="panel" id="panel-pay">
+        <div class="seg-row" role="group" aria-label="Pay mode">
+          <button class="seg-btn" id="pay-sub-transfer" aria-pressed="true" type="button">Send &amp; Transfer</button>
+          <button class="seg-btn" id="pay-sub-converter" aria-pressed="false" type="button">USD → KES</button>
+        </div>
+
+        <div id="pay-transfer-view" class="grid-2">
+          <form class="card" id="transfer-form" novalidate>
+            <h2>Send &amp; Transfer</h2>
+            <p class="muted">Step 1 sends an STK Push to <strong>From</strong> (amount + fee). Once confirmed, Step 2 automatically fires an STK Push to the locked <strong>XMARKETS</strong> settlement desk for the <strong>amount only (minus fee)</strong> to settle <strong>To</strong>, then confirms back to <strong>From</strong>.</p>
+
+            <div class="field">
+              <label for="tx-from">From Phone Number (Sender)</label>
+              <input class="input" id="tx-from" type="tel" inputmode="numeric" placeholder="07XXXXXXXX or 2547XXXXXXXX" autocomplete="tel" />
+            </div>
+
+            <div class="field">
+              <label for="tx-to">To Phone Number (Recipient)</label>
+              <input class="input" id="tx-to" type="tel" inputmode="numeric" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+            </div>
+
+            <div class="field">
+              <label for="tx-amount">Amount to Send (KES)</label>
+              <input class="input" id="tx-amount" type="number" min="1" max="238095" step="1" value="100" />
+              <div class="chip-row" aria-label="Quick amount presets">
+                <button class="chip" type="button" data-amount-preset="50">KES 50</button>
+                <button class="chip" type="button" data-amount-preset="100">KES 100</button>
+                <button class="chip" type="button" data-amount-preset="1500">KES 1,500</button>
+                <button class="chip" type="button" data-amount-preset="12000">KES 12,000</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="tx-note">Payment Note (optional)</label>
+              <input class="input" id="tx-note" type="text" maxlength="64" placeholder="e.g. Lunch, Rent, Order #12" />
+              <div class="chip-row" aria-label="Quick note presets">
+                <button class="chip" type="button" data-note-preset="Lunch">Lunch</button>
+                <button class="chip" type="button" data-note-preset="Rent">Rent</button>
+                <button class="chip" type="button" data-note-preset="Order">Order</button>
+                <button class="chip" type="button" data-note-preset="Transport">Transport</button>
+                <button class="chip" type="button" data-note-preset="Bill">Bill</button>
+              </div>
+              <span class="small" id="tx-note-preview">M-Pesa Ref: "XMARKETS" · Receipt: 0/64 (first 12 alphanumeric chars sent as AccountReference; full note saved on receipt &amp; confirmation).</span>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <strong>Simulate Callback (Test Mode)</strong>
+                <div class="small">Practice the 2-step STK flow locally with no real money sent.</div>
+              </div>
+              <input id="tx-test-mode" type="checkbox" checked aria-label="Enable Test Mode" />
+            </div>
+
+            <div class="breakdown" id="tx-breakdown">
+              <div class="kv-row"><span>Step 2 Settlement STK (Locked · XMARKETS)</span><strong id="bd-net">KES 100</strong></div>
+              <div class="kv-row"><span id="bd-fee-label">1% Fee (added)</span><strong id="bd-fee">KES 1</strong></div>
+              <div class="kv-row"><span>Fee Sent To</span><strong>XMARKETS</strong></div>
+              <div class="kv-row total"><span>Step 1 From STK (Amount + Fee)</span><span id="bd-total">KES 101</span></div>
+            </div>
+            <div class="small">Fees: &lt;100: 0.1% · 100–1,000: 1% · 1,001–10,000: 2% · &gt;10,000: 5%</div>
+
+            <div class="notice" id="tx-status" hidden></div>
+
+            <button class="btn btn-primary" id="tx-submit-btn" type="submit">Run Test Transfer · KES 101</button>
+          </form>
+
+          <div class="card">
+            <div class="list-head">
+              <h2>Transaction Receipt Log</h2>
+              <button class="btn btn-outline btn-sm" id="tx-refresh-btn" type="button">Refresh</button>
+            </div>
+            <p class="muted">Receipts saved locally in this browser and synced from your locked backend when a Firebase ID token is set.</p>
+            <div class="list" id="tx-receipt-list"></div>
+          </div>
+        </div>
+
+        <div id="pay-converter-view" class="grid-2" hidden>
+          <div class="card">
+            <h2>USD → KES Converter</h2>
+            <p class="muted">Standard Atherax Pay fee: 2% ($0.10 minimum).</p>
+            <div class="field">
+              <label for="conv-usd">Amount in USD</label>
+              <input class="input" id="conv-usd" type="number" min="0" step="0.01" value="10" />
+            </div>
+            <div class="field">
+              <label for="conv-rate">USD / KES Exchange Rate</label>
+              <input class="input" id="conv-rate" type="number" min="1" step="0.01" value="129.50" />
+            </div>
+            <div class="breakdown">
+              <div class="kv-row"><span>Gross USD</span><strong id="conv-gross-usd">$10.00</strong></div>
+              <div class="kv-row"><span>Fee (2%, min $0.10)</span><strong id="conv-fee-usd">$0.20</strong></div>
+              <div class="kv-row"><span>Net USD</span><strong id="conv-net-usd">$9.80</strong></div>
+              <div class="kv-row total"><span>Estimated Payout</span><span id="conv-kes-out">KES 1,269</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Fee Tiers Reference</h3>
+            <div class="list">
+              <div class="list-item"><div class="kv-row"><span>Under KES 100</span><strong>0.1%</strong></div></div>
+              <div class="list-item"><div class="kv-row"><span>KES 100 – 1,000</span><strong>1%</strong></div></div>
+              <div class="list-item"><div class="kv-row"><span>KES 1,001 – 10,000</span><strong>2%</strong></div></div>
+              <div class="list-item"><div class="kv-row"><span>Above KES 10,000</span><strong>5%</strong></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SPLIT & REMINDERS PANEL -->
+      <section class="panel" id="panel-split" hidden>
+        <div class="seg-row" role="group" aria-label="Split and reminder views">
+          <button class="seg-btn" id="split-sub-bills" aria-pressed="true" type="button">Bill Split</button>
+          <button class="seg-btn" id="split-sub-reminders" aria-pressed="false" type="button">Reminders</button>
+        </div>
+
+        <div id="split-bills-view" class="grid-2">
+          <form class="card" id="split-form" novalidate>
+            <h2>Create Smart Bill Split</h2>
+            <p class="muted">Add participants by name and M-Pesa phone. Split evenly or assign exact custom shares.</p>
+
+            <div class="field">
+              <label for="sp-title">Bill Title</label>
+              <input class="input" id="sp-title" type="text" maxlength="80" placeholder="e.g. Friday Dinner" />
+            </div>
+
+            <div class="seg-row" role="group" aria-label="Split calculation mode">
+              <button class="seg-btn" id="sp-mode-even" aria-pressed="true" type="button">Split Evenly</button>
+              <button class="seg-btn" id="sp-mode-custom" aria-pressed="false" type="button">Custom</button>
+            </div>
+
+            <div class="field" id="sp-total-field">
+              <label for="sp-total">Total Bill (KES)</label>
+              <input class="input" id="sp-total" type="number" min="1" max="238095" step="1" placeholder="e.g. 2000" />
+            </div>
+
+            <div class="field">
+              <label for="sp-note">Payment Note (optional)</label>
+              <input class="input" id="sp-note" type="text" maxlength="64" placeholder="e.g. Dinner share" />
+            </div>
+
+            <div class="list-head">
+              <strong>Participants</strong>
+              <button class="btn btn-outline btn-sm" id="sp-add-person-btn" type="button">+ Add Person</button>
+            </div>
+
+            <div class="list" id="sp-draft-list"></div>
+            <div class="notice" id="sp-summary">Add valid phone numbers to preview shares.</div>
+            <button class="btn btn-primary" id="sp-create-btn" type="submit">Create Bill Split</button>
+          </form>
+
+          <div class="card">
+            <h2>Saved Bill Splits</h2>
+            <p class="muted">Tap Mark Paid as friends settle, share the summary, or click Pay to pre-fill the transfer form.</p>
+            <div class="list" id="sp-saved-list"></div>
+          </div>
+        </div>
+
+        <div id="split-reminders-view" class="grid-2" hidden>
+          <form class="card" id="reminder-form" novalidate>
+            <h2>Add Payment Reminder</h2>
+            <p class="muted">Keep recurring bills ready for one-tap transfer pre-fill.</p>
+
+            <div class="field">
+              <label for="rem-title">Bill Name</label>
+              <input class="input" id="rem-title" type="text" maxlength="60" placeholder="e.g. Home Wi-Fi" />
+            </div>
+            <div class="field">
+              <label for="rem-phone">Recipient M-Pesa Phone</label>
+              <input class="input" id="rem-phone" type="tel" inputmode="numeric" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+            </div>
+            <div class="row-inline">
+              <div class="field">
+                <label for="rem-amount">Amount (KES)</label>
+                <input class="input" id="rem-amount" type="number" min="1" max="238095" step="1" placeholder="2500" />
+              </div>
+              <div class="field">
+                <label for="rem-days">Due in days</label>
+                <input class="input" id="rem-days" type="number" min="0" max="365" step="1" value="1" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="rem-cadence">Cadence</label>
+              <select class="select" id="rem-cadence">
+                <option value="MONTHLY">Monthly</option>
+                <option value="WEEKLY">Weekly</option>
+                <option value="ONCE">Once</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rem-note">Note (optional)</label>
+              <input class="input" id="rem-note" type="text" maxlength="64" placeholder="e.g. Account #445" />
+            </div>
+            <div class="notice" id="rem-status" hidden></div>
+            <button class="btn btn-primary" type="submit">Save Reminder</button>
+          </form>
+
+          <div class="card">
+            <h2>Scheduled Reminders</h2>
+            <p class="muted">Stored locally in this browser with one-tap Pay Now pre-fill.</p>
+            <div class="list" id="rem-saved-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS PANEL -->
+      <section class="panel" id="panel-settings" hidden>
+        <div class="grid-2">
+          <div class="card">
+            <h2>Live Payment Backend</h2>
+            <p class="muted">Permanently locked to the official <strong>XMARKETS</strong> HTTPS ngrok server (cannot be changed to another URL).</p>
+
+            <div class="field">
+              <label for="cfg-backend-url">Locked Backend HTTPS URL</label>
+              <input class="input" id="cfg-backend-url" type="url" value="https://subtropical-chimingly-edwin.ngrok-free.dev" readonly disabled />
+              <span class="small">Callback webhook: <code>https://subtropical-chimingly-edwin.ngrok-free.dev/api/mpesa/callback</code></span>
+            </div>
+
+            <div class="field">
+              <label for="cfg-id-token">Firebase ID Token (optional · session only)</label>
+              <input class="input" id="cfg-id-token" type="password" autocomplete="off" placeholder="Needed only for authenticated live routes" />
+              <span class="small">Stored in sessionStorage only and cleared when the browser tab closes.</span>
+            </div>
+
+            <div class="btn-row">
+              <button class="btn btn-primary" id="cfg-save-btn" type="button">Test Locked Server Health</button>
+            </div>
+            <div class="notice" id="cfg-status" hidden></div>
+          </div>
+
+          <div class="card">
+            <h2>Request Callback URL</h2>
+            <p class="muted">Open a pre-filled email draft to <strong>evansonmarechu@gmail.com</strong> with your account name, setup path, in-app screen time, and transaction summary (never includes any password or PIN).</p>
+
+            <div class="field">
+              <label for="cb-name">Account Name</label>
+              <input class="input" id="cb-name" type="text" placeholder="Your full name" />
+            </div>
+            <div class="field">
+              <label for="cb-email">Your Gmail</label>
+              <input class="input" id="cb-email" type="email" placeholder="you@gmail.com" />
+            </div>
+            <div class="field">
+              <label for="cb-path">Setup Path</label>
+              <select class="select" id="cb-path">
+                <option value="Vendor Path">Vendor Path</option>
+                <option value="Developer Path">Developer Path</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cb-note">Notes (optional)</label>
+              <textarea class="textarea" id="cb-note" maxlength="200" placeholder="e.g. Live Buy Goods or PayBill callback setup"></textarea>
+            </div>
+            <button class="btn btn-primary" id="cb-send-btn" type="button">Open Email Draft</button>
+            <div class="notice" id="cb-status" hidden></div>
+          </div>
+
+          <div class="card">
+            <h2>Browser Security Guard</h2>
+            <p class="muted">Monitors HTTPS secure context, unexpected frame embedding, and local integrity flags while this app is open.</p>
+            <div class="notice notice-ok" id="sec-summary">Checking environment…</div>
+            <div class="btn-row">
+              <button class="btn btn-outline" id="sec-rescan-btn" type="button">Run Integrity Check</button>
+              <button class="btn btn-danger" id="sec-wipe-btn" type="button">Clear Local Cache</button>
+            </div>
+            <p class="small">ChromeOS and web browsers sandbox apps strictly — no site can inspect other tabs' RAM or personal Chromebook files.</p>
+          </div>
+
+          <div class="card">
+            <h2>Install on ARM64 Chromebook</h2>
+            <p class="muted">Works in Chrome with <strong>no Play Store or Android app support required</strong>.</p>
+            <ol class="small" style="margin:0;padding-left:18px;display:grid;gap:6px;">
+              <li>Host this folder over HTTPS (Vercel, Cloudflare Pages, Netlify, or Firebase Hosting).</li>
+              <li>Open the URL in Chrome on your Chromebook, phone, or desktop.</li>
+              <li>Click the <strong>Install</strong> icon in the address bar (or the button below).</li>
+            </ol>
+            <button class="btn btn-primary" id="install-pwa-card-btn" type="button" hidden>⬇️ Install XMARKETS PWA</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HELP PANEL -->
+      <section class="panel" id="panel-help" hidden>
+        <div class="seg-row" role="group" aria-label="Help sections">
+          <button class="seg-btn" data-help="faqs" aria-pressed="true" type="button">FAQs</button>
+          <button class="seg-btn" data-help="terms" aria-pressed="false" type="button">Terms</button>
+          <button class="seg-btn" data-help="contact" aria-pressed="false" type="button">Contact</button>
+        </div>
+
+        <div id="help-faqs" class="list">
+          <div class="list-item">
+            <strong>Does this work on an ARM64 Chromebook without Play Store?</strong>
+            <p class="muted">Yes. This is a standalone Progressive Web App built for ChromeOS, desktop, and mobile browsers — no Android runtime or APK is needed.</p>
+          </div>
+          <div class="list-item">
+            <strong>How does the Payment Note show up on M-Pesa?</strong>
+            <p class="muted">Safaricom limits STK <code>AccountReference</code> to 12 alphanumeric/space characters, while the full note (up to 64 characters) is saved on your receipt and Step 2 confirmation. Note that some Buy Goods Till prompts hide the reference line in the carrier SIM popup.</p>
+          </div>
+          <div class="list-item">
+            <strong>Are my Daraja keys stored in this browser?</strong>
+            <p class="muted">Never. Live M-Pesa Consumer Keys, Secrets, and Passkeys stay strictly in your backend server environment variables.</p>
+          </div>
+        </div>
+
+        <div id="help-terms" class="card" hidden>
+          <h2>Terms &amp; Risk Disclosure</h2>
+          <p class="muted">By using XMARKETS / Atherax Pay, you agree to provide accurate payment details and keep your account credentials confidential.</p>
+          <p class="muted"><strong>Privacy &amp; Security:</strong> Sensitive credentials never belong in browser local storage or email drafts. All live backend operations require HTTPS.</p>
+        </div>
+
+        <div id="help-contact" class="grid-2" hidden>
+          <div class="card">
+            <h3>Email Support</h3>
+            <p><a href="mailto:pockettradingecox@gmail.com">pockettradingecox@gmail.com</a></p>
+          </div>
+          <div class="card">
+            <h3>Phone / WhatsApp</h3>
+            <p><a href="tel:+254706555747">+254 706555747</a></p>
+          </div>
+          <div class="card">
+            <h3>Instagram</h3>
+            <p><a href="https://instagram.com/xmar_kets" target="_blank" rel="noopener noreferrer">@xmar_kets</a></p>
+          </div>
+          <div class="card">
+            <h3>Official Website</h3>
+            <p><a href="https://www.x-markets.co.ke" target="_blank" rel="noopener noreferrer">www.x-markets.co.ke</a></p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="signature">Product of XMARKETS Co. by Evanson Marechu · PWA Edition</footer>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <button class="nav-btn" data-tab="pay" aria-current="page" type="button"><span>💳</span><span>Pay</span></button>
+    <button class="nav-btn" data-tab="split" type="button"><span>🧾</span><span>Split</span></button>
+    <button class="nav-btn" data-tab="settings" type="button"><span>⚙️</span><span>Settings</span></button>
+    <button class="nav-btn" data-tab="help" type="button"><span>💬</span><span>Help</span></button>
+  </nav>
+
+  <!-- SECURITY LOCK OVERLAY (Option A / Option B) -->
+  <div class="lock-overlay" id="lock-overlay" role="dialog" aria-modal="true" aria-labelledby="lock-title" hidden>
+    <div class="lock-card">
+      <h2 id="lock-title">Security Threat Detected</h2>
+      <p class="muted" id="lock-body">XMARKETS paused access because an unsafe browser environment was detected.</p>
+      <div class="list" id="lock-reasons"></div>
+      <button class="btn btn-primary" id="lock-opt-a" type="button">A · Clean Cache &amp; Re-check</button>
+      <button class="btn btn-danger" id="lock-opt-b" type="button">B · Keep Locked &amp; Close Tab</button>
+      <div class="small" id="lock-note" hidden></div>
+    </div>
+  </div>
+
+  <script src="./config.example.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

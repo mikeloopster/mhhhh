@@ -1,0 +1,621 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'evansonmarechu@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidPublicHttpsUrlOrEmpty(url) {
+      return url is string &&
+             url.size() <= 300 &&
+             (
+               url == '' ||
+               (
+                 url.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9._~/-]*)?$') &&
+                 !url.lower().matches('^https://(localhost|127\\..*|10\\..*|192\\.168\\..*|169\\.254\\..*|0\\..*|172\\.(1[6-9]|2[0-9]|3[0-1])\\..*|100\\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\\..*|[a-z0-9.-]+\\.(local|internal|localhost))(:|/|$).*')
+               )
+             );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidConversionRecord(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.usdAmount is number && data.usdAmount >= 0.10 && data.usdAmount <= 10000000.0 &&
+             data.feePercent is number && data.feePercent >= 0.0 && data.feePercent <= 100.0 &&
+             data.feeUsd is number && data.feeUsd >= 0.0 && data.feeUsd <= 10000000.0 &&
+             data.netUsd is number && data.netUsd >= 0.0 && data.netUsd <= 10000000.0 &&
+             data.rateKes is number && data.rateKes > 0.0 && data.rateKes <= 10000.0 &&
+             data.kesAmount is number && data.kesAmount >= 0.0 &&
+             data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidApiRunRecord(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.endpointName is string && data.endpointName.size() >= 1 && data.endpointName.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.httpMethod in ['GET', 'POST'] &&
+             data.url is string && data.url.size() >= 1 && data.url.size() <= 300 &&
+             data.requestPayload is string && data.requestPayload.size() <= 8000 &&
+             data.responsePayload is string && data.responsePayload.size() <= 16000 &&
+             data.statusCode is int && data.statusCode >= 0 && data.statusCode <= 999 &&
+             data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 600000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMarketNote(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.query is string && data.query.size() >= 1 && data.query.size() <= 300 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 16000 &&
+             data.sources is list && data.sources.size() <= 15 &&
+             (data.sources.size() == 0 || data.sources[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDarajaProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.shortCode is string && data.shortCode.size() >= 1 && data.shortCode.size() <= 20 &&
+             data.testMsisdn is string && data.testMsisdn.size() >= 1 && data.testMsisdn.size() <= 20 &&
+             data.callbackUrl is string && data.callbackUrl.size() >= 1 && data.callbackUrl.size() <= 300 &&
+             data.vpnGroup is string && data.vpnGroup.size() <= 80 &&
+             data.defaultRateKes is number && data.defaultRateKes > 0.0 && data.defaultRateKes <= 10000.0 &&
+             (!('backendUrl' in data) || isValidPublicHttpsUrlOrEmpty(data.backendUrl)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSimulatedTransfer(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.mode == 'SIMULATED' &&
+             data.checkoutRequestId is string && data.checkoutRequestId.size() >= 6 && data.checkoutRequestId.size() <= 120 &&
+             data.fromPhone is string && data.fromPhone.matches('^254[17][0-9]{8}$') &&
+             data.toPhone is string && data.toPhone.matches('^254[17][0-9]{8}$') &&
+             data.feeRecipient is string && data.feeRecipient == 'XMARKETS' &&
+             data.grossAmountKes is int && data.grossAmountKes >= 1 && data.grossAmountKes <= 250000 &&
+             data.feeAmountKes is int && data.feeAmountKes >= 0 && data.feeAmountKes <= 250000 &&
+             data.netAmountKes is int && data.netAmountKes >= 1 && data.netAmountKes <= 238095 &&
+             (data.feeAmountKes + data.netAmountKes == data.grossAmountKes) &&
+             data.status in ['COMPLETED', 'FAILED'] &&
+             data.mpesaReceiptNumber is string && data.mpesaReceiptNumber.size() <= 40 &&
+             data.resultDesc is string && data.resultDesc.size() <= 240 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 64)) &&
+             data.feePayoutStatus in ['COMPLETED', 'FAILED', 'SKIPPED'] &&
+             data.recipientPayoutStatus in ['COMPLETED', 'FAILED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSecuritySettings(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.pinHash is string && data.pinHash.size() >= 20 && data.pinHash.size() <= 128 &&
+             data.pinSalt is string && data.pinSalt.size() >= 16 && data.pinSalt.size() <= 64 &&
+             data.pinIterations is int && data.pinIterations >= 100000 && data.pinIterations <= 500000 &&
+             data.appPath is string && data.appPath in ['UNSET', 'DEVELOPER', 'VENDOR'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/conversions/{conversionId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(conversionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'usdAmount', 'feePercent', 'feeUsd', 'netUsd',
+                         'rateKes', 'kesAmount', 'sourceLabel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'usdAmount', 'feePercent', 'feeUsd', 'netUsd',
+                         'rateKes', 'kesAmount', 'sourceLabel', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidConversionRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(conversionId) &&
+                       isValidConversionRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'usdAmount', 'feePercent', 'feeUsd', 'netUsd',
+                         'rateKes', 'kesAmount', 'sourceLabel', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(conversionId);
+    }
+
+    match /users/{userId}/api_runs/{runId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(runId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'endpointName', 'category', 'httpMethod', 'url',
+                         'requestPayload', 'responsePayload', 'statusCode', 'latencyMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'endpointName', 'category', 'httpMethod', 'url',
+                         'requestPayload', 'responsePayload', 'statusCode', 'latencyMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidApiRunRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(runId) &&
+                       isValidApiRunRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'endpointName', 'category', 'httpMethod', 'url',
+                         'requestPayload', 'responsePayload', 'statusCode', 'latencyMs', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(runId);
+    }
+
+    match /users/{userId}/market_notes/{noteId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'query', 'summary', 'sources', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'query', 'summary', 'sources', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMarketNote(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(noteId) &&
+                       isValidMarketNote(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'query', 'summary', 'sources', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(noteId);
+    }
+
+    match /users/{userId}/daraja_profiles/{profileId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'shortCode', 'testMsisdn', 'callbackUrl',
+                         'vpnGroup', 'defaultRateKes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'shortCode', 'testMsisdn', 'callbackUrl',
+                         'vpnGroup', 'defaultRateKes', 'backendUrl', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDarajaProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(profileId) &&
+                       isValidDarajaProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'shortCode', 'testMsisdn', 'callbackUrl',
+                         'vpnGroup', 'defaultRateKes', 'backendUrl', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(profileId);
+    }
+
+    match /users/{userId}/transfers/{transferId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(transferId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'mode', 'checkoutRequestId', 'fromPhone', 'toPhone',
+                         'feeRecipient', 'grossAmountKes', 'feeAmountKes', 'netAmountKes',
+                         'status', 'mpesaReceiptNumber', 'resultDesc', 'feePayoutStatus',
+                         'recipientPayoutStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'mode', 'checkoutRequestId', 'fromPhone', 'toPhone',
+                         'feeRecipient', 'grossAmountKes', 'feeAmountKes', 'netAmountKes',
+                         'status', 'mpesaReceiptNumber', 'resultDesc', 'feePayoutStatus',
+                         'recipientPayoutStatus', 'note', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSimulatedTransfer(incoming());
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidId(transferId);
+    }
+
+    match /users/{userId}/security/{docId} {
+      allow get: if isOwner(userId) && docId == 'settings';
+
+      allow create: if isOwner(userId) &&
+                       docId == 'settings' &&
+                       incoming().keys().hasAll([
+                         'userId', 'pinHash', 'pinSalt', 'pinIterations',
+                         'appPath', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'pinHash', 'pinSalt', 'pinIterations',
+                         'appPath', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSecuritySettings(incoming());
+
+      allow update: if isOwner(userId) &&
+                       docId == 'settings' &&
+                       isValidSecuritySettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'pinHash', 'pinSalt', 'pinIterations', 'appPath', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    // Non-secret shared global backend & default callback URL. Writable only by verified admin email.
+    // All Daraja secrets stay strictly in server-only mpesa_admin_config (denied by default).
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && configId == 'vendor_public';
+
+      allow create, update: if isAdmin() &&
+                               configId == 'vendor_public' &&
+                               incoming().keys().hasAll(['vendorBackendUrl', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['vendorBackendUrl', 'defaultCallbackUrl', 'updatedAt']) &&
+                               isValidPublicHttpsUrlOrEmpty(incoming().vendorBackendUrl) &&
+                               (!('defaultCallbackUrl' in incoming()) || isValidPublicHttpsUrlOrEmpty(incoming().defaultCallbackUrl)) &&
+                               incoming().updatedAt is timestamp &&
+                               incoming().updatedAt <= request.time;
+
+      allow delete: if isAdmin() && configId == 'vendor_public';
+    }
+
+    // Callback URL request inbox for verified admin (evansonmarechu@gmail.com).
+    // Strictly rejects any password, PIN, or secret field via hasOnly().
+    match /callback_url_requests/{requestId} {
+      allow get, list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'requesterEmail', 'requesterName', 'shortCode',
+                         'note', 'appPath', 'status', 'assignedCallbackUrl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'requesterEmail', 'requesterName', 'shortCode',
+                         'note', 'appPath', 'pinVerifiedLocally', 'screenTimeMinutes',
+                         'transferCount', 'totalVolumeKes', 'transactionSummary',
+                         'adminReplyNote', 'status', 'assignedCallbackUrl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().requesterEmail is string &&
+                       incoming().requesterEmail.size() <= 160 &&
+                       (
+                         incoming().requesterEmail == '' ||
+                         (
+                           request.auth.token.email is string &&
+                           incoming().requesterEmail.lower() == request.auth.token.email.lower()
+                         )
+                       ) &&
+                       incoming().requesterName is string && incoming().requesterName.size() <= 120 &&
+                       incoming().shortCode is string && incoming().shortCode.size() <= 20 &&
+                       incoming().note is string && incoming().note.size() <= 300 &&
+                       incoming().appPath in ['DEVELOPER', 'VENDOR'] &&
+                       (!('pinVerifiedLocally' in incoming()) || incoming().pinVerifiedLocally is bool) &&
+                       (!('screenTimeMinutes' in incoming()) || (incoming().screenTimeMinutes is int && incoming().screenTimeMinutes >= 0 && incoming().screenTimeMinutes <= 10000000)) &&
+                       (!('transferCount' in incoming()) || (incoming().transferCount is int && incoming().transferCount >= 0 && incoming().transferCount <= 1000000)) &&
+                       (!('totalVolumeKes' in incoming()) || (incoming().totalVolumeKes is int && incoming().totalVolumeKes >= 0 && incoming().totalVolumeKes <= 1000000000)) &&
+                       (!('transactionSummary' in incoming()) || (incoming().transactionSummary is string && incoming().transactionSummary.size() <= 4000)) &&
+                       (!('adminReplyNote' in incoming()) || incoming().adminReplyNote == '') &&
+                       incoming().status == 'PENDING' &&
+                       incoming().assignedCallbackUrl == '' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isAdmin() &&
+                       isValidId(requestId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().requesterEmail == existing().requesterEmail &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'assignedCallbackUrl', 'adminReplyNote', 'updatedAt'
+                       ]) &&
+                       incoming().status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+                       isValidPublicHttpsUrlOrEmpty(incoming().assignedCallbackUrl) &&
+                       (incoming().status != 'APPROVED' || incoming().assignedCallbackUrl != '') &&
+                       (!('adminReplyNote' in incoming()) || (incoming().adminReplyNote is string && incoming().adminReplyNote.size() <= 600)) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+    }
+
+    // Per-user in-app notifications inbox connected to their signed-in Gmail.
+    // Verified admin creates replies; owner reads, marks read, or deletes.
+    match /users/{userId}/notifications/{notificationId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isAdmin() &&
+                       isValidId(notificationId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'recipientEmail', 'title', 'body',
+                         'type', 'callbackUrl', 'requestId', 'read',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'recipientEmail', 'title', 'body',
+                         'type', 'callbackUrl', 'requestId', 'read',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().userId == userId &&
+                       incoming().recipientEmail is string && incoming().recipientEmail.size() <= 160 &&
+                       incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+                       incoming().body is string && incoming().body.size() >= 1 && incoming().body.size() <= 2000 &&
+                       incoming().type in ['CALLBACK_APPROVED', 'CALLBACK_REJECTED', 'SYSTEM'] &&
+                       isValidPublicHttpsUrlOrEmpty(incoming().callbackUrl) &&
+                       incoming().requestId is string && incoming().requestId.size() <= 128 &&
+                       incoming().read == false &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isOwner(userId) &&
+                       isValidId(notificationId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']) &&
+                       incoming().read is bool &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isOwner(userId) && isValidId(notificationId);
+    }
+
+    // Non-secret account activity directory. Only verified admin can list all accounts.
+    match /user_accounts/{userId} {
+      allow get: if isAdmin() || isOwner(userId);
+      allow list: if isAdmin();
+
+      allow create, update: if isOwner(userId) &&
+                               incoming().keys().hasAll([
+                                 'userId', 'email', 'displayName', 'appPath',
+                                 'totalTransfers', 'totalVolumeKes', 'screenTimeMinutes', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'userId', 'email', 'displayName', 'appPath',
+                                 'totalTransfers', 'totalVolumeKes', 'screenTimeMinutes', 'updatedAt'
+                               ]) &&
+                               incoming().userId == request.auth.uid &&
+                               incoming().email is string && incoming().email.size() <= 160 &&
+                               (
+                                 incoming().email == '' ||
+                                 (
+                                   request.auth.token.email is string &&
+                                   incoming().email.lower() == request.auth.token.email.lower()
+                                 )
+                               ) &&
+                               incoming().displayName is string && incoming().displayName.size() <= 120 &&
+                               incoming().appPath in ['UNSET', 'DEVELOPER', 'VENDOR'] &&
+                               incoming().totalTransfers is int && incoming().totalTransfers >= 0 && incoming().totalTransfers <= 1000000 &&
+                               incoming().totalVolumeKes is int && incoming().totalVolumeKes >= 0 && incoming().totalVolumeKes <= 1000000000 &&
+                               incoming().screenTimeMinutes is int && incoming().screenTimeMinutes >= 0 && incoming().screenTimeMinutes <= 10000000 &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    // Immutable non-secret transaction ledger summaries. Readable strictly by verified admin.
+    match /transaction_ledger/{entryId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'accountEmail', 'accountName', 'appPath',
+                         'entryType', 'mode', 'fromPhone', 'toPhone',
+                         'grossAmountKes', 'feeAmountKes', 'netAmountKes',
+                         'status', 'reference', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'accountEmail', 'accountName', 'appPath',
+                         'entryType', 'mode', 'fromPhone', 'toPhone',
+                         'grossAmountKes', 'feeAmountKes', 'netAmountKes',
+                         'status', 'reference', 'createdAt'
+                       ]) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().accountEmail is string && incoming().accountEmail.size() <= 160 &&
+                       (
+                         incoming().accountEmail == '' ||
+                         (
+                           request.auth.token.email is string &&
+                           incoming().accountEmail.lower() == request.auth.token.email.lower()
+                         )
+                       ) &&
+                       incoming().accountName is string && incoming().accountName.size() <= 120 &&
+                       incoming().appPath in ['UNSET', 'DEVELOPER', 'VENDOR'] &&
+                       incoming().entryType in ['TRANSFER', 'CONVERSION'] &&
+                       incoming().mode in ['SIMULATED', 'LIVE', 'SANDBOX'] &&
+                       incoming().fromPhone is string && incoming().fromPhone.size() <= 24 &&
+                       incoming().toPhone is string && incoming().toPhone.size() <= 24 &&
+                       incoming().grossAmountKes is int && incoming().grossAmountKes >= 0 && incoming().grossAmountKes <= 50000000 &&
+                       incoming().feeAmountKes is int && incoming().feeAmountKes >= 0 && incoming().feeAmountKes <= 50000000 &&
+                       incoming().netAmountKes is int && incoming().netAmountKes >= 0 && incoming().netAmountKes <= 50000000 &&
+                       incoming().status is string && incoming().status.size() <= 40 &&
+                       incoming().reference is string && incoming().reference.size() <= 120 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Verified admin console step-up password hash (PBKDF2). Strictly admin only.
+    match /admin_vault/{docId} {
+      allow get, delete: if isAdmin() && docId == 'console_auth';
+
+      allow create, update: if isAdmin() &&
+                               docId == 'console_auth' &&
+                               incoming().keys().hasAll(['passHash', 'passSalt', 'iterations', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['passHash', 'passSalt', 'iterations', 'updatedAt']) &&
+                               incoming().passHash is string && incoming().passHash.size() >= 20 && incoming().passHash.size() <= 128 &&
+                               incoming().passSalt is string && incoming().passSalt.size() >= 16 && incoming().passSalt.size() <= 64 &&
+                               incoming().iterations is int && incoming().iterations >= 100000 && incoming().iterations <= 500000 &&
+                               incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+    }
+
+    function isValidFavorite(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 40 &&
+             data.phone is string && data.phone.matches('^254[17][0-9]{8}$') &&
+             data.defaultAmountKes is int && data.defaultAmountKes >= 0 && data.defaultAmountKes <= 238095 &&
+             data.note is string && data.note.size() <= 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBillSplit(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.totalAmountKes is int && data.totalAmountKes >= 1 && data.totalAmountKes <= 238095 &&
+             data.note is string && data.note.size() <= 64 &&
+             data.participants is list && data.participants.size() >= 1 && data.participants.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReminder(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+             data.toPhone is string && data.toPhone.matches('^254[17][0-9]{8}$') &&
+             data.amountKes is int && data.amountKes >= 1 && data.amountKes <= 238095 &&
+             data.note is string && data.note.size() <= 64 &&
+             data.cadence is string && data.cadence in ['ONCE', 'WEEKLY', 'MONTHLY'] &&
+             data.nextDueMillis is int && data.nextDueMillis >= 0 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/favorites/{favoriteId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(favoriteId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'label', 'phone', 'defaultAmountKes', 'note',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'label', 'phone', 'defaultAmountKes', 'note',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFavorite(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(favoriteId) &&
+                       isValidFavorite(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'label', 'phone', 'defaultAmountKes', 'note', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(favoriteId);
+    }
+
+    match /users/{userId}/bill_splits/{splitId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(splitId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'totalAmountKes', 'note', 'participants',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'totalAmountKes', 'note', 'participants',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBillSplit(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(splitId) &&
+                       isValidBillSplit(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'totalAmountKes', 'note', 'participants', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(splitId);
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow get, list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'toPhone', 'amountKes', 'note',
+                         'cadence', 'nextDueMillis', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'toPhone', 'amountKes', 'note',
+                         'cadence', 'nextDueMillis', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReminder(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidReminder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'toPhone', 'amountKes', 'note',
+                         'cadence', 'nextDueMillis', 'active', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+  }
+}

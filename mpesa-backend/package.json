@@ -1,0 +1,17 @@
+{
+  "name": "xmarkets-mpesa-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Authenticated HTTPS backend for Safaricom Daraja STK Push initiation, callback verification, and status lookup.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2"
+  }
+}

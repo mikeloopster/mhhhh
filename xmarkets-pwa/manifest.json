@@ -1,0 +1,26 @@
+{
+  "name": "XMARKETS · Atherax Pay",
+  "short_name": "XMARKETS",
+  "description": "Two-step M-Pesa transfers, Smart Bill Split, Payment Reminders, and USD/KES converter.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F7F9",
+  "theme_color": "#1D4ED8",
+  "categories": ["finance", "business", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

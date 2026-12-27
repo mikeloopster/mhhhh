@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "ConversionRecord": {
+      "title": "ConversionRecord",
+      "description": "Atherax Pay USD to KES conversion log entry with 2% fee breakdown.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "usdAmount": { "type": "number", "description": "Gross USD amount (>= 0.10)" },
+        "feePercent": { "type": "number", "description": "Fee percentage applied" },
+        "feeUsd": { "type": "number", "description": "Fee amount in USD" },
+        "netUsd": { "type": "number", "description": "Net USD after fee" },
+        "rateKes": { "type": "number", "description": "USD/KES reference rate" },
+        "kesAmount": { "type": "number", "description": "Converted KES payout" },
+        "sourceLabel": { "type": "string", "description": "Rate source label" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "usdAmount", "feePercent", "feeUsd", "netUsd", "rateKes", "kesAmount", "sourceLabel", "createdAt", "updatedAt"]
+    },
+    "ApiRunRecord": {
+      "title": "ApiRunRecord",
+      "description": "Saved Safaricom Daraja API sandbox request and response log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "endpointName": { "type": "string", "description": "Safaricom API endpoint name" },
+        "category": { "type": "string", "description": "API group category" },
+        "httpMethod": { "type": "string", "enum": ["GET", "POST"], "description": "HTTP method" },
+        "url": { "type": "string", "description": "Endpoint URL" },
+        "requestPayload": { "type": "string", "description": "JSON request body" },
+        "responsePayload": { "type": "string", "description": "HTTP response body" },
+        "statusCode": { "type": "integer", "description": "HTTP status code" },
+        "latencyMs": { "type": "integer", "description": "Round-trip latency in ms" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "endpointName", "category", "httpMethod", "url", "requestPayload", "responsePayload", "statusCode", "latencyMs", "createdAt", "updatedAt"]
+    },
+    "MarketNote": {
+      "title": "MarketNote",
+      "description": "Google Search grounded Gemini market & Daraja research briefing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "query": { "type": "string", "description": "User prompt or query" },
+        "summary": { "type": "string", "description": "Grounded Gemini summary" },
+        "sources": { "type": "array", "description": "Grounding web source labels and URLs" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "query", "summary", "sources", "createdAt", "updatedAt"]
+    },
+    "DarajaProfile": {
+      "title": "DarajaProfile",
+      "description": "Non-secret Safaricom sandbox developer presets (shortcode, callback, test MSISDN).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "shortCode": { "type": "string", "description": "M-Pesa business shortcode" },
+        "testMsisdn": { "type": "string", "description": "Sandbox test phone number" },
+        "callbackUrl": { "type": "string", "description": "Sandbox callback URL" },
+        "vpnGroup": { "type": "string", "description": "IoT SIM Portal VPN group" },
+        "defaultRateKes": { "type": "number", "description": "Preferred USD/KES reference rate" },
+        "backendUrl": { "type": "string", "description": "Optional public HTTPS URL for live Daraja payment backend (blank = sandbox mode)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "shortCode", "testMsisdn", "callbackUrl", "vpnGroup", "defaultRateKes", "createdAt", "updatedAt"]
+    },
+    "SimulatedTransfer": {
+      "title": "SimulatedTransfer",
+      "description": "Test-mode simulated Atherax Pay tiered-fee split transfer receipt (live receipts remain in server-only mpesa_transfers).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "mode": { "type": "string", "enum": ["SIMULATED"], "description": "Always SIMULATED for client-written test receipts" },
+        "checkoutRequestId": { "type": "string", "description": "Simulated checkout reference ID" },
+        "fromPhone": { "type": "string", "description": "Sender phone (254XXXXXXXXX)" },
+        "toPhone": { "type": "string", "description": "Recipient phone (254XXXXXXXXX)" },
+        "feeRecipient": { "type": "string", "enum": ["XMARKETS"], "description": "Display label for the fee recipient (always XMARKETS)" },
+        "grossAmountKes": { "type": "integer", "description": "Total KES charged to sender (netAmountKes + feeAmountKes)" },
+        "feeAmountKes": { "type": "integer", "description": "Tiered additive fee (0.1%, 1%, 2%, or 5%) sent to XMARKETS" },
+        "netAmountKes": { "type": "integer", "description": "Full KES amount sent to recipient (max 238095)" },
+        "status": { "type": "string", "enum": ["COMPLETED", "FAILED"], "description": "Simulated final status" },
+        "mpesaReceiptNumber": { "type": "string", "description": "Simulated receipt reference" },
+        "resultDesc": { "type": "string", "description": "Status description" },
+        "feePayoutStatus": { "type": "string", "description": "Simulated fee payout leg status" },
+        "recipientPayoutStatus": { "type": "string", "description": "Simulated recipient payout leg status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "mode", "checkoutRequestId", "fromPhone", "toPhone", "feeRecipient", "grossAmountKes", "feeAmountKes", "netAmountKes", "status", "mpesaReceiptNumber", "resultDesc", "feePayoutStatus", "recipientPayoutStatus", "createdAt", "updatedAt"]
+    },
+    "UserSecuritySettings": {
+      "title": "UserSecuritySettings",
+      "description": "Per-user salted PBKDF2 hash of the 4-digit app PIN and chosen setup path (DEVELOPER or VENDOR).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "pinHash": { "type": "string", "description": "Base64-encoded PBKDF2WithHmacSHA256 hash" },
+        "pinSalt": { "type": "string", "description": "Base64-encoded 16-byte random salt" },
+        "pinIterations": { "type": "integer", "description": "PBKDF2 iteration count (100000..500000)" },
+        "appPath": { "type": "string", "enum": ["UNSET", "DEVELOPER", "VENDOR"], "description": "Selected setup mode" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "pinHash", "pinSalt", "pinIterations", "appPath", "createdAt", "updatedAt"]
+    },
+    "VendorPublicConfig": {
+      "title": "VendorPublicConfig",
+      "description": "Non-secret shared HTTPS backend URL for Vendor Path users. Writable only by the verified admin account.",
+      "type": "object",
+      "properties": {
+        "vendorBackendUrl": { "type": "string", "description": "Public HTTPS backend URL (blank if unconfigured)" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["vendorBackendUrl", "updatedAt"]
+    },
+    "CallbackUrlRequest": {
+      "title": "CallbackUrlRequest",
+      "description": "User request for an XMARKETS M-Pesa callback URL reviewed by the verified admin account (evansonmarechu@gmail.com). Stores only non-secret context and local PIN verification flag — never plaintext PINs or passwords.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Requester Firebase Auth UID" },
+        "requesterEmail": { "type": "string", "description": "Requester Google email (verified against auth token)" },
+        "requesterName": { "type": "string", "description": "Requester display name" },
+        "shortCode": { "type": "string", "description": "Optional Business ShortCode / Till" },
+        "note": { "type": "string", "description": "Optional context note (max 300 chars)" },
+        "appPath": { "type": "string", "enum": ["DEVELOPER", "VENDOR"], "description": "Setup path of requester" },
+        "pinVerifiedLocally": { "type": "boolean", "description": "True when user verified their 4-digit App PIN on-device" },
+        "screenTimeMinutes": { "type": "integer", "description": "Foreground XMARKETS in-app screen time in minutes" },
+        "transferCount": { "type": "integer", "description": "Number of transfers recorded for this user" },
+        "totalVolumeKes": { "type": "integer", "description": "Total KES transfer volume in snapshot" },
+        "transactionSummary": { "type": "string", "description": "Non-secret text summary of recent transfers" },
+        "adminReplyNote": { "type": "string", "description": "Optional reply message from admin" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"], "description": "Admin review status" },
+        "assignedCallbackUrl": { "type": "string", "description": "Public HTTPS callback URL assigned by admin on approval" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "requesterEmail", "requesterName", "shortCode", "note", "appPath", "status", "assignedCallbackUrl", "createdAt", "updatedAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification inbox entry connected to the user's sign-up Gmail.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Recipient Firebase Auth UID" },
+        "recipientEmail": { "type": "string", "description": "Recipient Gmail address" },
+        "title": { "type": "string", "description": "Notification title" },
+        "body": { "type": "string", "description": "Notification message body" },
+        "type": { "type": "string", "enum": ["CALLBACK_APPROVED", "CALLBACK_REJECTED", "SYSTEM"], "description": "Notification category" },
+        "callbackUrl": { "type": "string", "description": "Approved public HTTPS callback URL (if applicable)" },
+        "requestId": { "type": "string", "description": "Related callback request ID" },
+        "read": { "type": "boolean", "description": "Whether the user has opened/read this notification" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "recipientEmail", "title", "body", "type", "callbackUrl", "requestId", "read", "createdAt", "updatedAt"]
+    },
+    "UserAccountSummary": {
+      "title": "UserAccountSummary",
+      "description": "Non-secret per-account activity summary visible to the verified admin console.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Account Firebase Auth UID" },
+        "email": { "type": "string", "description": "Account email" },
+        "displayName": { "type": "string", "description": "Account display name" },
+        "appPath": { "type": "string", "enum": ["UNSET", "DEVELOPER", "VENDOR"], "description": "Current setup path" },
+        "totalTransfers": { "type": "integer", "description": "Total recorded transfer count" },
+        "totalVolumeKes": { "type": "integer", "description": "Total recorded KES volume" },
+        "screenTimeMinutes": { "type": "integer", "description": "Cumulative foreground XMARKETS minutes" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "email", "displayName", "appPath", "totalTransfers", "totalVolumeKes", "screenTimeMinutes", "updatedAt"]
+    },
+    "TransactionLedgerEntry": {
+      "title": "TransactionLedgerEntry",
+      "description": "Immutable non-secret transaction summary written when a user completes or attempts a transfer/conversion. Readable only by verified admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Actor Firebase Auth UID" },
+        "accountEmail": { "type": "string", "description": "Actor email" },
+        "accountName": { "type": "string", "description": "Actor display name" },
+        "appPath": { "type": "string", "enum": ["UNSET", "DEVELOPER", "VENDOR"], "description": "Actor setup path" },
+        "entryType": { "type": "string", "enum": ["TRANSFER", "CONVERSION"], "description": "Type of transaction" },
+        "mode": { "type": "string", "enum": ["SIMULATED", "LIVE", "SANDBOX"], "description": "Execution mode" },
+        "fromPhone": { "type": "string", "description": "Sender phone if transfer" },
+        "toPhone": { "type": "string", "description": "Recipient phone if transfer" },
+        "grossAmountKes": { "type": "integer", "description": "Total KES charged" },
+        "feeAmountKes": { "type": "integer", "description": "Fee KES routed to XMARKETS" },
+        "netAmountKes": { "type": "integer", "description": "Net KES sent to recipient" },
+        "status": { "type": "string", "description": "Status label" },
+        "reference": { "type": "string", "description": "Receipt or checkout reference" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "accountEmail", "accountName", "appPath", "entryType", "mode", "fromPhone", "toPhone", "grossAmountKes", "feeAmountKes", "netAmountKes", "status", "reference", "createdAt"]
+    },
+    "AdminConsoleAuth": {
+      "title": "AdminConsoleAuth",
+      "description": "Salted PBKDF2-HMAC-SHA256 hash of the verified admin's console unlock password. Readable and writable strictly by the verified admin.",
+      "type": "object",
+      "properties": {
+        "passHash": { "type": "string", "description": "Base64 PBKDF2WithHmacSHA256 hash" },
+        "passSalt": { "type": "string", "description": "Base64 16-byte random salt" },
+        "iterations": { "type": "integer", "description": "PBKDF2 iteration count" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["passHash", "passSalt", "iterations", "updatedAt"]
+    },
+    "UsedDerivCode": {
+      "title": "UsedDerivCode",
+      "description": "Immutable global single-use claim for a verified M-Pesa receipt code used in a Deriv deposit. Prevents replay or duplicate deposit scams.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Claiming user Firebase Auth UID" },
+        "receiptCode": { "type": "string", "description": "Uppercase Safaricom M-Pesa receipt code (document ID)" },
+        "amountKes": { "type": "integer", "description": "Verified M-Pesa payment amount in KES" },
+        "depositAmount": { "type": "number", "description": "Requested Deriv deposit amount" },
+        "currency": { "type": "string", "description": "Deriv deposit currency code" },
+        "toNickname": { "type": "string", "description": "Target Deriv nickname or client ID" },
+        "transactionTimestampMs": { "type": "integer", "description": "Original verified M-Pesa transaction epoch millis" },
+        "status": { "type": "string", "enum": ["CLAIMED", "SETTLEMENT_PROMPT_SENT", "COMPLETED"], "description": "Claim verification status" },
+        "claimedAt": { "type": "string", "format": "date-time", "description": "Server timestamp when code was locked" }
+      },
+      "required": ["userId", "receiptCode", "amountKes", "depositAmount", "currency", "toNickname", "transactionTimestampMs", "status", "claimedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversions/{conversionId}": {
+      "schema": { "$ref": "#/entities/ConversionRecord" },
+      "description": "Per-user Atherax Pay USD/KES conversion logs"
+    },
+    "/users/{userId}/api_runs/{runId}": {
+      "schema": { "$ref": "#/entities/ApiRunRecord" },
+      "description": "Per-user Safaricom Daraja API execution logs"
+    },
+    "/users/{userId}/market_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/MarketNote" },
+      "description": "Per-user Google Search grounded AI research notes"
+    },
+    "/users/{userId}/daraja_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/DarajaProfile" },
+      "description": "Per-user non-secret Safaricom sandbox profile settings"
+    },
+    "/users/{userId}/transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/SimulatedTransfer" },
+      "description": "Per-user simulated test-mode transfer receipts"
+    },
+    "/users/{userId}/security/{docId}": {
+      "schema": { "$ref": "#/entities/UserSecuritySettings" },
+      "description": "Per-user hashed PIN and chosen setup path (docId = settings)"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Per-user in-app notification inbox connected to their Gmail account"
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/VendorPublicConfig" },
+      "description": "Non-secret shared app config for Vendor Path (docId = vendor_public)"
+    },
+    "/callback_url_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/CallbackUrlRequest" },
+      "description": "Callback URL requests submitted by authenticated users for admin review"
+    },
+    "/user_accounts/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccountSummary" },
+      "description": "Account activity directory (list readable strictly by verified admin)"
+    },
+    "/transaction_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/TransactionLedgerEntry" },
+      "description": "Global transaction ledger summaries (readable strictly by verified admin)"
+    },
+    "/admin_vault/{docId}": {
+      "schema": { "$ref": "#/entities/AdminConsoleAuth" },
+      "description": "Admin console salted PBKDF2 password hash (docId = console_auth; admin only)"
+    },
+    "/used_deriv_codes/{receiptCode}": {
+      "schema": { "$ref": "#/entities/UsedDerivCode" },
+      "description": "Immutable global single-use claim locks preventing reuse of M-Pesa transaction codes for Deriv deposits"
+    }
+  }
+}
